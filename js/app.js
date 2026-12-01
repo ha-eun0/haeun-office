@@ -1,11 +1,14 @@
 /*!
  * Veggie Office — page logic
+ * Loads data/daily-office.json (sample data only) and drives the four views:
+ * 홈(3D office) · 브리핑 · 부서 · 한눈에, plus the department modal.
  */
 (function (global) {
   'use strict';
 
   var DATA_URL = 'data/daily-office.json';
-  var state = { data: null, plaza: null, lastFocus: null, gatherTimer: null };
+  var TABS = ['home', 'brief', 'teams', 'look'];
+  var state = { data: null, office: null, lastFocus: null };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function el(tag, cls, text) {
@@ -19,9 +22,6 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
-
-  var STATUS_LABEL = { active: '가동 중', focus: '집중 근무', check: '점검 중', idle: '대기 중' };
 
   /* ---------------- clock ---------------- */
   function startClock() {
@@ -29,9 +29,7 @@
     if (!node) return;
     function tick() {
       var d = new Date();
-      var hh = String(d.getHours()).padStart(2, '0');
-      var mm = String(d.getMinutes()).padStart(2, '0');
-      node.textContent = hh + ':' + mm;
+      node.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       node.setAttribute('datetime', d.toISOString());
     }
     tick();
@@ -49,9 +47,7 @@
   function allMembers(data) {
     var out = [];
     data.departments.forEach(function (d) {
-      d.members.forEach(function (m) {
-        out.push({ name: m.name, look: m.look, dept: d.id, deptName: d.name, deptNo: d.no });
-      });
+      d.members.forEach(function (m) { out.push({ name: m.name, look: m.look, dept: d.id }); });
     });
     return out;
   }
@@ -61,62 +57,68 @@
     var data = state.data;
     var members = allMembers(data);
 
-    /* header / hero counts */
-    document.title = data.office.name + ' · 8개 부서 웹 데모';
+    document.title = data.office.name + ' · 3D 오피스 데모';
     $('#officeName').textContent = data.office.name;
-    $('#officeTagline').textContent = data.office.tagline;
-    $('#briefDate').textContent = data.dateLabel;
+    $('#headerStatus').textContent = data.departments.length + '개 부서 가동 중';
     $('#hudCount').textContent = '재실 ' + members.length + '명';
+    $('#hudDept').textContent = data.departments.length + '개 부서';
+    $('#briefSub').textContent = data.dateLabel + ' · ' + members.length + '명이 ' + data.departments.length + '개 부서에서 일하고 있습니다.';
 
     renderStats(data, members);
     renderBriefing(data);
-    renderDepartments(data);
-    stampData(data);
+    renderTeams(data);
+    renderSummary(data);
+    renderPins(data);
+    stamp(data);
 
-    buildPlaza(members);
+    state.office = global.VegOffice.mount($('#office'), {
+      onPick: function (id) { openModal(id); }
+    });
+    state.office.setData(data);
+    global.vegOffice = state;
   }
 
-  function stampData(data) {
-    var node = $('#dataStamp');
-    if (!node) return;
+  function stamp(data) {
     var raw = data.generatedAt || '';
     var m = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-    node.textContent = m
-      ? '최근 갱신 ' + m[1] + '.' + m[2] + '.' + m[3] + ' ' + m[4] + ':' + m[5]
-      : '최근 갱신 ' + (data.dateLabel || data.date || '—');
+    var txt = m ? '최근 갱신 ' + m[1] + '.' + m[2] + '.' + m[3] + ' ' + m[4] + ':' + m[5] : '최근 갱신 —';
+    ['#dataStamp2'].forEach(function (sel) { var n = $(sel); if (n) n.textContent = txt; });
   }
 
   function renderStats(data, members) {
-    var wrap = $('#statStrip');
-    wrap.textContent = '';
+    var grid = $('#statGrid');
+    grid.textContent = '';
     var avg = Math.round(data.departments.reduce(function (a, d) { return a + d.progress; }, 0) / data.departments.length);
-    var items = [
-      { k: '부서', v: String(data.departments.length), u: '개' },
-      { k: '사원', v: String(members.length), u: '명' },
-      { k: '오늘 진행', v: String(avg), u: '%' },
-      { k: '브리핑', v: String(data.briefing.items.length), u: '건' }
-    ];
-    items.forEach(function (it) {
+    [
+      { k: '부서', v: data.departments.length, u: '개', t: '여덟 개 파티션' },
+      { k: '사원', v: members.length, u: '명', t: '모두 재실' },
+      { k: '오늘 진행', v: avg, u: '%', t: '부서 평균' },
+      { k: '브리핑', v: data.briefing.items.length, u: '건', t: data.dateLabel }
+    ].forEach(function (it) {
       var cell = el('div', 'stat');
       cell.appendChild(el('span', 'stat-key', it.k));
-      var val = el('strong', 'stat-val', it.v);
+      var val = el('strong', 'stat-val', String(it.v));
       val.appendChild(el('em', null, it.u));
       cell.appendChild(val);
-      wrap.appendChild(cell);
+      cell.appendChild(el('span', 'stat-sub', it.t));
+      grid.appendChild(cell);
     });
   }
 
   function renderBriefing(data) {
-    var body = $('#briefingBody');
-    body.textContent = '';
-    var sum = el('p', 'brief-summary');
-    sum.textContent = data.briefing.summary;
-    body.appendChild(sum);
+    var card = $('#briefCard');
+    card.textContent = '';
+
+    var head = el('div', 'brief-head');
+    head.appendChild(el('span', 'brief-date', data.dateLabel));
+    head.appendChild(el('span', 'brief-count', data.briefing.items.length + '건'));
+    card.appendChild(head);
+    card.appendChild(el('p', 'brief-summary', data.briefing.summary));
 
     var list = el('ul', 'brief-list');
     data.briefing.items.forEach(function (item) {
-      var li = el('li', 'brief-item');
       var dept = data.departments.filter(function (d) { return d.id === item.deptId; })[0];
+      var li = el('li', 'brief-item');
       li.appendChild(el('span', 'brief-time', item.time));
       var main = el('div', 'brief-main');
       main.appendChild(el('span', 'brief-tag', dept ? dept.name : '오피스'));
@@ -124,10 +126,10 @@
       li.appendChild(main);
       list.appendChild(li);
     });
-    body.appendChild(list);
+    card.appendChild(list);
   }
 
-  function renderDepartments(data) {
+  function renderTeams(data) {
     var grid = $('#deptGrid');
     grid.textContent = '';
     data.departments.forEach(function (d) {
@@ -141,16 +143,16 @@
       var media = el('div', 'dept-media');
       media.innerHTML =
         '<picture>' +
-        '<source srcset="assets/' + esc(d.image) + '.webp" type="image/webp">' +
-        '<img src="assets/' + esc(d.image) + '.jpg" alt="' + esc(d.name) + ' 오피스" width="800" height="533" loading="lazy" decoding="async">' +
+        '<source srcset="assets/dept-' + Number(d.no) + '.webp" type="image/webp">' +
+        '<img src="assets/dept-' + Number(d.no) + '.jpg" alt="' + esc(d.name) + ' 파티션" loading="lazy" decoding="async">' +
         '</picture>' +
         '<span class="dept-no">' + esc(d.no) + '</span>' +
-        '<span class="status-pill" data-code="' + esc(d.statusCode) + '"><i></i>' + esc(d.status || STATUS_LABEL[d.statusCode]) + '</span>';
+        '<span class="status-pill" data-code="' + esc(d.statusCode) + '"><i></i>' + esc(d.status) + '</span>';
       card.appendChild(media);
 
       var body = el('div', 'dept-body');
       var head = el('div', 'dept-head');
-      head.appendChild(el('h3', 'dept-name', d.name));
+      head.appendChild(el('h2', 'dept-name', d.name));
       head.appendChild(el('span', 'dept-count', d.members.length + '명'));
       body.appendChild(head);
       body.appendChild(el('p', 'dept-tagline', d.tagline));
@@ -170,70 +172,41 @@
       bar.appendChild(fill);
       body.appendChild(bar);
 
-      var arrow = el('span', 'dept-open', '자세히 보기 →');
-      body.appendChild(arrow);
-
       card.appendChild(body);
       grid.appendChild(card);
     });
   }
 
-  /* ---------------- plaza ---------------- */
-  function buildPlaza(members) {
-    var canvas = $('#plaza');
-    var layer = $('#bubbleLayer');
-    if (!canvas || state.plaza) return;
-
-    state.plaza = new global.VegPlaza(canvas, layer, {
-      onTeamHello: function (info) {
-        showTeamChip(info.zone.name + ' ' + info.total + '명 인사', false);
-      },
-      onTeamReturn: function (info) {
-        showTeamChip(info.zone.name + ' 자리로 복귀', true);
-      }
+  function renderPins(data) {
+    var layer = $('#posterPins');
+    if (!layer) return;
+    layer.textContent = '';
+    data.departments.forEach(function (d) {
+      var n = (parseInt(d.no, 10) || 1) - 1;
+      var col = n % 4, row = Math.floor(n / 4);
+      var pin = el('span', 'poster-pin');
+      pin.innerHTML = '<b>' + esc(d.no) + '</b><i>' + esc(d.name) + '</i>';
+      pin.style.left = (col * 25 + 1.6) + '%';
+      pin.style.top = (row * 50 + 2.4) + '%';
+      layer.appendChild(pin);
     });
-    state.plaza.setMembers(members);
-    /* handy hook for local visual checks */
-    global.vegOffice = state;
-    var hint = $('#plazaHint');
-    if (hint) {
-      setTimeout(function () { hint.classList.add('is-ready'); }, 600);
-    }
   }
 
-  function showTeamChip(text, done) {
-    var hint = $('#plazaHint');
-    if (hint) hint.classList.add('is-used');
-    var chip = $('#teamChip');
-    if (!chip) return;
-    chip.textContent = text;
-    chip.hidden = false;
-    chip.classList.toggle('is-done', !!done);
-    clearTimeout(state.gatherTimer);
-    state.gatherTimer = setTimeout(function () { chip.hidden = true; }, done ? 2400 : 4200);
-  }
-
-  function plazaFromEvent(ev) {
-    var plaza = state.plaza;
-    if (!plaza) return null;
-    var canvas = $('#plaza');
-    var rect = canvas.getBoundingClientRect();
-    var inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
-    if (!inside) return null;
-    return {
-      x: (ev.clientX - rect.left) * (plaza.w / rect.width),
-      y: (ev.clientY - rect.top) * (plaza.h / rect.height)
-    };
-  }
-
-  function handlePlazaClick(ev) {
-    var plaza = state.plaza;
-    if (!plaza) return;
-    var pt = plazaFromEvent(ev);
-    if (!pt) return;
-    var hit = plaza.pick(pt.x, pt.y);
-    if (hit.type === 'dept') { openModal(hit.zone.id); return; }
-    if (hit.type === 'room') plaza.helloZone(hit.zone, pt.x);
+  function renderSummary(data) {
+    var list = $('#summaryList');
+    list.textContent = '';
+    data.departments.forEach(function (d) {
+      var li = el('li', 'summary-item');
+      li.innerHTML =
+        '<span class="sum-no">' + esc(d.no) + '</span>' +
+        '<div class="sum-main">' +
+          '<div class="sum-top"><strong>' + esc(d.name) + '</strong>' +
+          '<span class="sum-lead">부서장 ' + esc(d.lead) + ' · ' + d.members.length + '명</span></div>' +
+          '<p class="sum-tag">' + esc(d.tagline) + '</p>' +
+        '</div>' +
+        '<span class="sum-progress">' + d.progress + '%</span>';
+      list.appendChild(li);
+    });
   }
 
   /* ---------------- modal ---------------- */
@@ -249,28 +222,28 @@
     panel.innerHTML =
       '<div class="modal-hero">' +
         '<picture>' +
-          '<source srcset="assets/' + esc(d.image) + '.webp" type="image/webp">' +
-          '<img src="assets/' + esc(d.image) + '.jpg" alt="' + esc(d.name) + ' 오피스" width="800" height="533">' +
+          '<source srcset="assets/dept-' + Number(d.no) + '.webp" type="image/webp">' +
+          '<img src="assets/dept-' + Number(d.no) + '.jpg" alt="' + esc(d.name) + ' 파티션">' +
         '</picture>' +
         '<button class="modal-close" type="button" data-close aria-label="닫기">✕</button>' +
+        '<span class="modal-no">' + esc(d.no) + '</span>' +
       '</div>' +
       '<div class="modal-head">' +
-        '<p class="eyebrow">' + esc(d.nameEn) + ' · ' + esc(d.no) + '</p>' +
+        '<p class="eyebrow">' + esc(d.nameEn) + '</p>' +
         '<div class="modal-title-row">' +
           '<h2 id="modalTitle">' + esc(d.name) + '</h2>' +
-          '<span class="modal-count">' + d.members.length + '명</span>' +
+          '<span class="status-pill" data-code="' + esc(d.statusCode) + '"><i></i>' + esc(d.status) + '</span>' +
         '</div>' +
         '<p class="modal-tagline">' + esc(d.tagline) + '</p>' +
       '</div>' +
       '<div class="modal-body">' +
         '<div class="modal-meta">' +
-          '<span class="status-pill" data-code="' + esc(d.statusCode) + '"><i></i>' + esc(d.status) + '</span>' +
           '<span class="meta-item">부서장 <b>' + esc(d.lead) + '</b></span>' +
           '<span class="meta-item">인원 <b>' + d.members.length + '명</b></span>' +
           '<span class="meta-item">진행 <b>' + d.progress + '%</b></span>' +
         '</div>' +
-        '<p class="modal-focus"><span>오늘의 초점</span>' + esc(d.focus) + '</p>' +
         '<div class="modal-bar"><span style="width:' + d.progress + '%"></span></div>' +
+        '<p class="modal-focus"><span>오늘의 초점</span>' + esc(d.focus) + '</p>' +
         '<div class="modal-cols">' +
           '<section class="modal-col">' +
             '<h3 class="col-title">소속 사원 <em>' + d.members.length + '</em></h3>' +
@@ -287,14 +260,8 @@
     d.members.forEach(function (m) {
       var li = el('li', 'member');
       var av = el('span', 'avatar');
-      var cv = document.createElement('canvas');
-      cv.width = 48;
-      cv.height = 72;
-      cv.setAttribute('aria-hidden', 'true');
-      av.appendChild(cv);
-      global.VegSprites.paint(cv, m.look, 'idle', 4);
+      av.innerHTML = global.VegChibi.svg(m.look);
       li.appendChild(av);
-
       var info = el('div', 'member-info');
       var top = el('div', 'member-top');
       top.appendChild(el('strong', 'member-name', m.name));
@@ -323,12 +290,46 @@
 
   function closeModal() {
     var modal = $('#modal');
+    if (!modal || modal.hidden) return;
     modal.classList.remove('is-open');
     setTimeout(function () {
       modal.hidden = true;
       document.body.classList.remove('modal-open');
       if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
-    }, 180);
+    }, 170);
+  }
+
+  /* ---------------- router ---------------- */
+  function currentTab() {
+    var h = (location.hash || '').replace('#', '');
+    return TABS.indexOf(h) >= 0 ? h : 'home';
+  }
+
+  function go(tab, opts) {
+    if (TABS.indexOf(tab) < 0) tab = 'home';
+    document.body.dataset.tab = tab;
+    TABS.forEach(function (t) {
+      var view = $('#view-' + t);
+      var on = t === tab;
+      if (view) {
+        view.hidden = !on;
+        view.classList.toggle('is-active', on);
+      }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (a) {
+      var on = a.dataset.tab === tab;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var main = $('.app-main');
+    if (main) main.scrollTop = 0;
+    if (tab === 'home' && state.office) {
+      requestAnimationFrame(function () { state.office.mountScene(); });
+    }
+    if (opts && opts.focus !== false) {
+      var h = document.querySelector('.view.is-active h1, .view.is-active h2');
+      if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    }
   }
 
   /* ---------------- events ---------------- */
@@ -337,10 +338,6 @@
       if (ev.target.closest('[data-close]')) { closeModal(); return; }
       var card = ev.target.closest('.dept-card');
       if (card) { openModal(card.dataset.dept); return; }
-      if (ev.target.closest('a, button, input, select, textarea, summary, .modal-panel')) return;
-      if (document.body.classList.contains('modal-open')) return;
-      if (global.getSelection && String(global.getSelection()).length > 0) return;
-      handlePlazaClick(ev);
     });
 
     document.addEventListener('keydown', function (ev) {
@@ -349,28 +346,24 @@
         ev.preventDefault();
         openModal(document.activeElement.dataset.dept);
       }
+      if (ev.key === 'Tab' && !$('#modal').hidden) {
+        var panel = $('#modalPanel');
+        var f = panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      }
     });
 
-    var obs = 'IntersectionObserver' in global && new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          en.target.classList.add('is-in');
-          obs.unobserve(en.target);
-        }
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    if (obs) {
-      document.querySelectorAll('.reveal').forEach(function (n) { obs.observe(n); });
-      /* safety net: never leave content hidden if the observer misses */
-      setTimeout(function () {
-        document.querySelectorAll('.reveal:not(.is-in)').forEach(function (n) { n.classList.add('is-in'); });
-      }, 2600);
-    } else {
-      document.querySelectorAll('.reveal').forEach(function (n) { n.classList.add('is-in'); });
-    }
+    global.addEventListener('hashchange', function () { go(currentTab(), { focus: false }); });
 
     var retry = $('#retryBtn');
     if (retry) retry.addEventListener('click', function () { global.location.reload(); });
+
+    /* hide the tap hint after the first interaction */
+    var hint = $('#officeHint');
+    if (hint) setTimeout(function () { hint.classList.add('is-dim'); }, 9000);
   }
 
   function showError(err) {
@@ -378,15 +371,17 @@
     if (!box) return;
     box.hidden = false;
     var msg = $('#errorMsg');
-    if (msg) msg.textContent = '데이터 파일을 불러오지 못했습니다 (' + (err && err.message ? err.message : 'error') + ').';
+    if (msg) msg.textContent = '데이터 파일을 불러오지 못했습니다 (' + (err && err.message ? err.message : 'error') + '). 간단한 웹 서버로 열어 주세요.';
   }
 
   function init() {
     startClock();
     bind();
+    go(currentTab(), { focus: false });
     loadData().then(function (data) {
       state.data = data;
       render();
+      go(currentTab(), { focus: false });
     }).catch(showError);
   }
 
