@@ -256,12 +256,8 @@ a { color: inherit; }
 #plaza {
   display: block;
   width: 100%;
-  height: clamp(272px, 33vw, 400px);
+  height: 700px;
   touch-action: manipulation;
-}
-
-@media (max-width: 520px) {
-  #plaza { height: 300px; }
 }
 
 .bubble-layer {
@@ -312,7 +308,7 @@ a { color: inherit; }
 .plaza-hud {
   position: absolute;
   left: 12px;
-  top: 12px;
+  top: 8px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -352,7 +348,7 @@ a { color: inherit; }
 .plaza-hint {
   position: absolute;
   right: 12px;
-  bottom: 12px;
+  bottom: 8px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -382,8 +378,9 @@ a { color: inherit; }
 }
 
 @media (max-width: 560px) {
-  .plaza-hint { font-size: 10.5px; right: 8px; bottom: 8px; }
+  .plaza-hint { font-size: 10.5px; right: 8px; bottom: 6px; }
   .plaza-hint .hint-key { display: none; }
+  .bubble { font-size: 10.5px; padding: 3px 7px 4px; }
 }
 
 /* stats */
@@ -978,8 +975,8 @@ a { color: inherit; }
 
 .avatar {
   flex: 0 0 auto;
-  width: 44px;
-  height: 60px;
+  width: 56px;
+  height: 78px;
   border-radius: 10px;
   background: linear-gradient(180deg, #f4ecdd, #e9dcc6);
   border: 1px solid var(--line);
@@ -989,8 +986,8 @@ a { color: inherit; }
 }
 
 .avatar canvas {
-  width: 36px;
-  height: 54px;
+  width: 48px;
+  height: 72px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }

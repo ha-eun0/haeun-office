@@ -50,7 +50,7 @@
     var out = [];
     data.departments.forEach(function (d) {
       d.members.forEach(function (m) {
-        out.push({ name: m.name, look: m.look, dept: d.id });
+        out.push({ name: m.name, look: m.look, dept: d.id, deptName: d.name, deptNo: d.no });
       });
     });
     return out;
@@ -194,9 +194,14 @@
         } else {
           showGatherChip('이동 중 ' + info.arrived + '/' + info.total, false);
         }
+      },
+      onReturn: function () {
+        showGatherChip('자리로 복귀 중', true);
       }
     });
     state.plaza.setMembers(members);
+    /* handy hook for local visual checks */
+    global.vegOffice = state;
     var hint = $('#plazaHint');
     if (hint) {
       setTimeout(function () { hint.classList.add('is-ready'); }, 600);
@@ -215,21 +220,38 @@
     state.gatherTimer = setTimeout(function () { chip.hidden = true; }, done ? 2600 : 6000);
   }
 
-  function gatherFromEvent(ev) {
+  function plazaFromEvent(ev) {
     var plaza = state.plaza;
-    if (!plaza) return;
+    if (!plaza) return null;
     var canvas = $('#plaza');
     var rect = canvas.getBoundingClientRect();
     var inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
-    var x, y;
-    if (inside) {
-      x = (ev.clientX - rect.left) * (plaza.w / rect.width);
-      y = (ev.clientY - rect.top) * (plaza.h / rect.height);
+    if (!inside) return null;
+    return {
+      x: (ev.clientX - rect.left) * (plaza.w / rect.width),
+      y: (ev.clientY - rect.top) * (plaza.h / rect.height)
+    };
+  }
+
+  function plazaDefaultPoint(plaza) {
+    var mid = plaza.zones.filter(function (z) { return z.id === 'main'; })[0];
+    return {
+      x: plaza.w / 2,
+      y: mid ? mid.y + mid.h * 0.55 : plaza.h * 0.5
+    };
+  }
+
+  function gatherFromEvent(ev) {
+    var plaza = state.plaza;
+    if (!plaza) return;
+    var pt = plazaFromEvent(ev);
+    if (!pt) {
+      pt = plazaDefaultPoint(plaza);
     } else {
-      x = (ev.clientX / Math.max(1, global.innerWidth)) * plaza.w;
-      y = plaza.floorTop + (plaza.floorBottom - plaza.floorTop) * 0.6;
+      var hit = plaza.pick(pt.x, pt.y);
+      if (hit.type === 'dept') { openModal(hit.zone.id); return; }
     }
-    plaza.gatherAt(x, y);
+    plaza.gatherAt(pt.x, pt.y);
   }
 
   /* ---------------- modal ---------------- */
@@ -284,11 +306,11 @@
       var li = el('li', 'member');
       var av = el('span', 'avatar');
       var cv = document.createElement('canvas');
-      cv.width = 36;
-      cv.height = 54;
+      cv.width = 48;
+      cv.height = 72;
       cv.setAttribute('aria-hidden', 'true');
       av.appendChild(cv);
-      global.VegSprites.paint(cv, m.look, 'idle', 3);
+      global.VegSprites.paint(cv, m.look, 'idle', 4);
       li.appendChild(av);
 
       var info = el('div', 'member-info');
@@ -353,7 +375,8 @@
         ev.stopPropagation();
         var plaza = state.plaza;
         if (!plaza) return;
-        plaza.gatherAt(plaza.w / 2, plaza.floorTop + (plaza.floorBottom - plaza.floorTop) * 0.62);
+        var pt = plazaDefaultPoint(plaza);
+        plaza.gatherAt(pt.x, pt.y);
       });
     }
 
