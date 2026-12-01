@@ -160,11 +160,18 @@
       btn.appendChild(el('span', 'zone-floor'));
       self.zoneLayer.appendChild(btn);
 
-      var lab = el('span', 'zone-label');
+      var lab = el('button', 'zone-label');
+      lab.type = 'button';
       lab.dataset.id = z.id;
+      lab.setAttribute('aria-label', d.name + ' 상세 보기');
       lab.innerHTML = '<b>' + d.no + '</b><i>' + d.name + '</i>';
       lab.style.left = pct(z.label[0], scene.w);
       lab.style.top = pct(z.label[1], scene.h);
+      lab.addEventListener('click', function (ev) { ev.stopPropagation(); self.pick(z.id); });
+      lab.addEventListener('mouseenter', function () { self.hello(z.id, true); self.hot(z.id, true); });
+      lab.addEventListener('mouseleave', function () { self.hot(z.id, false); });
+      lab.addEventListener('focus', function () { self.hello(z.id, true); self.hot(z.id, true); });
+      lab.addEventListener('blur', function () { self.hot(z.id, false); });
       self.labelLayer.appendChild(lab);
 
       z.btn = btn; z.label = lab;
@@ -290,9 +297,7 @@
       var d = self.dept(z.id);
       z.label.style.fontSize = fs + 'px';
       /* flip the plate for the lower row so it never sits over the room */
-      var flip = z.label.dataset.flip === '1';
       z.label.classList.toggle('is-below', !!z.below);
-      z.label.style.transform = 'translate(-50%,-50%)';
     });
     this.labelFont = fs;
   };
