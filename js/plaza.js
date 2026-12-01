@@ -559,7 +559,10 @@
     el.className = 'bubble';
     el.textContent = text;
     this.layer.appendChild(el);
-    this.bubbles.push({ el: el, s: s, until: performance.now() + (ms || 1700) });
+    this.bubbles.push({
+      el: el, s: s, until: performance.now() + (ms || 1700),
+      w: el.offsetWidth || 60, h: el.offsetHeight || 22
+    });
   };
 
   Plaza.prototype.clearBubbles = function () {
@@ -679,8 +682,22 @@
         this.bubbles.splice(i, 1);
         continue;
       }
-      var bx = clamp(b.s.x, 52, this.w - 52);
+      var bx = clamp(b.s.x, b.w / 2 + 4, this.w - b.w / 2 - 4);
       var by = b.s.y - this.scale * 18 - 16;
+      /* lift the bubble above any name tag it would cover */
+      for (var lift = 0; lift < 3; lift++) {
+        var hit = false;
+        for (var k = 0; k < sp.length; k++) {
+          var other = sp[k];
+          if (other === b.s || !other._label) continue;
+          var lb = other._label;
+          var x0 = bx - b.w / 2, y0 = by - b.h, x1 = bx + b.w / 2, y1 = by;
+          if (x0 < lb.x + lb.w && x1 > lb.x && y0 < lb.y + lb.h && y1 > lb.y) { hit = true; break; }
+        }
+        if (!hit) break;
+        by -= 18;
+      }
+      if (by < 12) by = 12;
       b.el.style.transform = 'translate(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px) translate(-50%,-100%)';
     }
   };
