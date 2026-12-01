@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-01",
+  "dateLabel": "12월 1일 화요일",
+  "generatedAt": "2026-12-01T23:59:00+09:00",
+  "office": {
+    "name": "채소 오피스",
+    "nameEn": "VEGGIE OFFICE",
+    "tagline": "8개 부서, 23명의 AI 사원이 오늘 할 일을 나눠 맡았습니다.",
+    "status": "가동 중",
+    "statusCode": "active"
+  },
+  "briefing": {
+    "title": "오늘의 브리핑",
+    "summary": "오전 회의 준비 3건을 마쳤고, 오후에는 정산표와 주간 리포트 마감이 남아 있습니다.",
+    "items": [
+      { "time": "09:00", "deptId": "main", "text": "오늘의 일정 4건과 대기 업무 6건을 부서별로 배분했습니다." },
+      { "time": "13:30", "deptId": "finance", "text": "11월 지출표 마감을 끝내고 예산 리포트 초안을 올렸습니다." },
+      { "time": "17:00", "deptId": "side", "text": "주간 정산표와 콘텐츠 주제 12개를 한 장으로 정리했습니다." }
+    ]
+  },
+  "departments": [
+    {
+      "id": "main",
+      "no": "01",
+      "name": "메인비서실",
+      "nameEn": "MAIN OFFICE",
+      "lead": "감자",
+      "status": "가동 중",
+      "statusCode": "active",
+      "tagline": "일정·알림 총괄, 하루의 순서를 정합니다.",
+      "focus": "오늘의 브리핑과 대기 업무 배분",
+      "progress": 88,
+      "image": "team1",
+      "tasks": [
+        { "title": "오늘의 브리핑 3건 정리", "done": true },
+        { "title": "부서별 업무 배분표 갱신", "done": true },
+        { "title": "저녁 마감 점검 알림 예약", "done": false }
+      ],
+      "members": [
+        {
+          "name": "감자",
+          "role": "총괄 비서",
+          "task": "오늘의 브리핑 3건 정리",
+          "note": "아침 8시에 하루 순서를 한 장으로 정리합니다.",
+          "look": { "hair": "bob", "hairColor": "#3b2b24", "skin": "light", "outfit": "suit", "outfitColor": "#2c3a55", "shirt": "#f4f1e6", "tie": "#b9793d", "glasses": false }
+        }
+      ]
+    },
+    {
+      "id": "side",
+      "no": "02",
+      "name": "부업수익팀",
+      "nameEn": "SIDE INCOME",
+      "lead": "당근",
+      "status": "집중 근무",
+      "statusCode": "focus",
+      "tagline": "콘텐츠와 정산, 수익이 되는 일을 굴립니다.",
+      "focus": "주간 정산표와 콘텐츠 주제 12개",
+      "progress": 74,
+      "image": "team2",
+      "tasks": [
+        { "title": "주간 정산표 초안 작성", "done": true },
+        { "title": "키워드 12개 스크랩", "done": true },
+        { "title": "미답 댓글 9건 정리", "done": false }
+      ],
+      "members": [
+        {
+          "name": "당근",
+          "role": "수익 채널 운영",
+          "task": "주간 정산표 초안 작성",
+          "note": "채널별 수익을 한 표로 모아 비교합니다.",
+          "look": { "hair": "long", "hairColor": "#4a3226", "skin": "light", "outfit": "blouse", "outfitColor": "#c9905e", "shirt": "#fff8ec", "tie": null, "glasses": false }
+        },
+        {
+          "name": "옥수수",
+          "role": "콘텐츠 글감 수집",
+          "task": "키워드 12개 스크랩",
+          "note": "검색량이 오르는 주제를 매일 아침 훑습니다.",
+          "look": { "hair": "short", "hairColor": "#1f1b19", "skin": "mid", "outfit": "shirt", "outfitColor": "#dfe6ef", "shirt": "#f7fafd", "tie": "#4f6f96", "glasses": true }
+        },
+        {
+          "name": "고구마",
+          "role": "수익 리포트",
+          "task": "이번 주 수익 그래프 갱신",
+          "note": "숫자가 움직인 이유를 한 줄로 적어 둡니다.",
+          "look": { "hair": "perm", "hairColor": "#5b3a24", "skin": "tan", "outfit": "cardigan", "outfitColor": "#7d6a4f", "shirt": "#f3eee2", "tie": null, "glasses": false }
+        },
+        {
+          "name": "오이",
+          "role": "댓글·소통 관리",
+          "task": "미답 댓글 9건 정리",
+          "note": "답장이 늦은 댓글부터 순서대로 정리합니다.",
+          "look": { "hair": "bob", "hairColor": "#2b2320", "skin": "light", "outfit": "blouse", "outfitColor": "#8fae7e", "shirt": "#fbf7ec", "tie": null, "glasses": true }
+        },
+        {
+          "name": "브로콜리",
+          "role": "미니앱 개발",
+          "task": "로그인 화면 테스트",
+          "note": "작은 화면에서 먼저 눌러 보고 고칩니다.",
+          "look": { "hair": "buzz", "hairColor": "#232a22", "skin": "mid", "outfit": "shirt", "outfitColor": "#33455c", "shirt": "#eef2f7", "tie": "#6f8f6a", "glasses": false }
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "no": "03",
+      "name": "재무팀",
+      "nameEn": "FINANCE",
+      "lead": "토마토",
+      "status": "가동 중",
+      "statusCode": "active",
+      "tagline": "돈이 새는 곳을 먼저 찾아 막습니다.",
+      "focus": "11월 지출표 마감과 예산 리포트",
+      "progress": 62,
+      "image": "team3",
+      "tasks": [
+        { "title": "11월 지출표 마감", "done": true },
+        { "title": "중복 구독 1건 확인", "done": true },
+        { "title": "12월 예산안 초안", "done": false }
+      ],
+      "members": [
+        {
+          "name": "토마토",
+          "role": "경제 뉴스 요약",
+          "task": "오전 시장 요약 1장",
+          "note": "어려운 기사를 세 줄로 줄여 전합니다.",
+          "look": { "hair": "long", "hairColor": "#33241f", "skin": "light", "outfit": "blouse", "outfitColor": "#b8544a", "shirt": "#fdf6ee", "tie": null, "glasses": false }
+        },
+        {
+          "name": "무",
+          "role": "정책 공고 모니터링",
+          "task": "신규 공고 2건 비교",
+          "note": "마감일과 조건이 다른 부분만 표시합니다.",
+          "look": { "hair": "short", "hairColor": "#2a2a2a", "skin": "mid", "outfit": "suit", "outfitColor": "#4a5a74", "shirt": "#f2f6fb", "tie": "#8a6f4a", "glasses": true }
+        },
+        {
+          "name": "양파",
+          "role": "구독·고정비 점검",
+          "task": "중복 구독 1건 확인",
+          "note": "쓰지 않는 결제를 찾아 알려 드립니다.",
+          "look": { "hair": "bob", "hairColor": "#3f2c2c", "skin": "light", "outfit": "cardigan", "outfitColor": "#a98a6b", "shirt": "#f7f1e5", "tie": null, "glasses": false }
+        },
+        {
+          "name": "단호박",
+          "role": "예산·자산 리포트",
+          "task": "11월 지출표 마감",
+          "note": "큰 지출은 이유까지 함께 기록합니다.",
+          "look": { "hair": "perm", "hairColor": "#4b4b4b", "skin": "tan", "outfit": "vest", "outfitColor": "#3c4a5e", "shirt": "#f4f0e4", "tie": "#c08a3f", "glasses": true }
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "no": "04",
+      "name": "건강부",
+      "nameEn": "WELLNESS",
+      "lead": "시금치",
+      "status": "집중 근무",
+      "statusCode": "focus",
+      "tagline": "먹고 자고 걷는 일을 놓치지 않게.",
+      "focus": "식단 추천과 수면·활동 기록",
+      "progress": 91,
+      "image": "team4",
+      "tasks": [
+        { "title": "점심 메뉴 3안 추천", "done": true },
+        { "title": "검진 예약 안내", "done": true },
+        { "title": "어제 걸음수 요약", "done": true }
+      ],
+      "members": [
+        {
+          "name": "시금치",
+          "role": "식단·영양 체크",
+          "task": "점심 메뉴 3안 추천",
+          "note": "영양 균형과 조리 시간을 같이 봅니다.",
+          "look": { "hair": "short", "hairColor": "#243024", "skin": "light", "outfit": "cardigan", "outfitColor": "#5f7a4f", "shirt": "#f6f3e6", "tie": null, "glasses": false }
+        },
+        {
+          "name": "방울토마토",
+          "role": "건강 일정 리마인드",
+          "task": "검진 예약 안내",
+          "note": "예약일 하루 전에 미리 알려 드립니다.",
+          "look": { "hair": "buzz", "hairColor": "#2b1f1a", "skin": "mid", "outfit": "shirt", "outfitColor": "#8a4f4a", "shirt": "#f9f4ea", "tie": "#7d9a6a", "glasses": false }
+        },
+        {
+          "name": "샐러리",
+          "role": "수면·활동 기록",
+          "task": "어제 걸음수 요약",
+          "note": "잘 잔 날과 못 잔 날을 나눠 봅니다.",
+          "look": { "hair": "long", "hairColor": "#3a2a24", "skin": "light", "outfit": "blouse", "outfitColor": "#93b07c", "shirt": "#fdf9f0", "tie": null, "glasses": true }
+        }
+      ]
+    },
+    {
+      "id": "career",
+      "no": "05",
+      "name": "커리어부",
+      "nameEn": "CAREER",
+      "lead": "파프리카",
+      "status": "가동 중",
+      "statusCode": "active",
+      "tagline": "공고·영어·기록, 커리어의 재료를 모읍니다.",
+      "focus": "관심 직무 공고와 영어 표현 학습",
+      "progress": 55,
+      "image": "team5",
+      "tasks": [
+        { "title": "관심 직무 5건 정리", "done": true },
+        { "title": "오늘의 영어 표현 5문장", "done": true },
+        { "title": "이력서 최신화 체크", "done": false }
+      ],
+      "members": [
+        {
+          "name": "파프리카",
+          "role": "채용 공고 큐레이션",
+          "task": "관심 직무 5건 정리",
+          "note": "조건이 맞는 공고만 골라 묶어 드립니다.",
+          "look": { "hair": "short", "hairColor": "#231c18", "skin": "mid", "outfit": "suit", "outfitColor": "#3a4557", "shirt": "#f1f4f8", "tie": "#b8473f", "glasses": false }
+        },
+        {
+          "name": "아보카도",
+          "role": "영어 선생님",
+          "task": "오늘의 영어 표현 5문장",
+          "note": "회의에서 바로 쓰는 문장으로 골라 줍니다.",
+          "look": { "hair": "bob", "hairColor": "#3d2b22", "skin": "light", "outfit": "blouse", "outfitColor": "#6f8f6a", "shirt": "#fbf8ee", "tie": null, "glasses": true }
+        },
+        {
+          "name": "버섯",
+          "role": "자격·포트폴리오",
+          "task": "이력서 최신화 체크",
+          "note": "빠진 경력과 새 자격을 표시해 둡니다.",
+          "look": { "hair": "perm", "hairColor": "#4a3a2a", "skin": "tan", "outfit": "shirt", "outfitColor": "#d9d2c4", "shirt": "#f7f3e8", "tie": "#5f7a9a", "glasses": false }
+        }
+      ]
+    },
+    {
+      "id": "culture",
+      "no": "06",
+      "name": "문화부",
+      "nameEn": "CULTURE",
+      "lead": "가지",
+      "status": "대기 중",
+      "statusCode": "idle",
+      "tagline": "쉬는 날의 즐거움을 미리 준비합니다.",
+      "focus": "이번 주 전시와 주말 코스",
+      "progress": 68,
+      "image": "team6",
+      "tasks": [
+        { "title": "이번 주 전시 3곳", "done": true },
+        { "title": "당일치기 동선 2안", "done": false },
+        { "title": "조기 예매 오픈 알림", "done": false }
+      ],
+      "members": [
+        {
+          "name": "가지",
+          "role": "문화·전시 큐레이션",
+          "task": "이번 주 전시 3곳",
+          "note": "지금 열려 있는 전시만 골라 소개합니다.",
+          "look": { "hair": "long", "hairColor": "#2b1d1a", "skin": "light", "outfit": "blouse", "outfitColor": "#6a4a6f", "shirt": "#faf4ec", "tie": null, "glasses": false }
+        },
+        {
+          "name": "애호박",
+          "role": "주말 코스 기획",
+          "task": "당일치기 동선 2안",
+          "note": "이동 시간을 줄인 순서로 짜 드립니다.",
+          "look": { "hair": "short", "hairColor": "#33261f", "skin": "mid", "outfit": "shirt", "outfitColor": "#5f7a58", "shirt": "#f6f2e6", "tie": "#8f6f4a", "glasses": false }
+        },
+        {
+          "name": "완두콩",
+          "role": "예매·할인 알림",
+          "task": "조기 예매 오픈 알림",
+          "note": "예매가 열리면 가장 먼저 알려 드립니다.",
+          "look": { "hair": "bob", "hairColor": "#4a3524", "skin": "light", "outfit": "cardigan", "outfitColor": "#8a7a6a", "shirt": "#f9f4e8", "tie": null, "glasses": true }
+        }
+      ]
+    },
+    {
+      "id": "beauty",
+      "no": "07",
+      "name": "뷰티부",
+      "nameEn": "BEAUTY",
+      "lead": "연근",
+      "status": "가동 중",
+      "statusCode": "active",
+      "tagline": "케어 일정과 오늘의 옷차림을 챙깁니다.",
+      "focus": "케어 예약과 내일 코디",
+      "progress": 80,
+      "image": "team7",
+      "tasks": [
+        { "title": "케어 예약 리마인드", "done": true },
+        { "title": "내일 기온별 코디 3안", "done": true },
+        { "title": "제품 재구매 목록", "done": false }
+      ],
+      "members": [
+        {
+          "name": "연근",
+          "role": "뷰티 케어 일정",
+          "task": "케어 예약 리마인드",
+          "note": "시술 전후 주의사항을 함께 보내 드립니다.",
+          "look": { "hair": "long", "hairColor": "#33241f", "skin": "light", "outfit": "blouse", "outfitColor": "#c9a2a2", "shirt": "#fff8f3", "tie": null, "glasses": false }
+        },
+        {
+          "name": "배추",
+          "role": "날씨별 코디",
+          "task": "내일 기온별 코디 3안",
+          "note": "기온과 강수 확률을 같이 봅니다.",
+          "look": { "hair": "short", "hairColor": "#4a3a2a", "skin": "mid", "outfit": "cardigan", "outfitColor": "#9aa87f", "shirt": "#f8f4e9", "tie": null, "glasses": false }
+        }
+      ]
+    },
+    {
+      "id": "relations",
+      "no": "08",
+      "name": "관계부",
+      "nameEn": "RELATIONS",
+      "lead": "마늘",
+      "status": "점검 중",
+      "statusCode": "check",
+      "tagline": "안부와 기념일, 사람 사이의 일을 챙깁니다.",
+      "focus": "이번 주 연락 대상과 다가오는 기념일",
+      "progress": 47,
+      "image": "team8",
+      "tasks": [
+        { "title": "이번 주 연락 3명 정리", "done": true },
+        { "title": "다가오는 기념일 2건", "done": false },
+        { "title": "선물 후보 3개 비교", "done": false }
+      ],
+      "members": [
+        {
+          "name": "마늘",
+          "role": "안부 연락 리마인드",
+          "task": "이번 주 연락 3명 정리",
+          "note": "오래 조용했던 사람을 조용히 알려 드립니다.",
+          "look": { "hair": "bob", "hairColor": "#2a1f1c", "skin": "light", "outfit": "cardigan", "outfitColor": "#9a7a5f", "shirt": "#f8f1e6", "tie": null, "glasses": false }
+        },
+        {
+          "name": "콩나물",
+          "role": "기념일·선물 리스트",
+          "task": "다가오는 기념일 2건",
+          "note": "선물 후보와 예산을 함께 적어 둡니다.",
+          "look": { "hair": "short", "hairColor": "#23201c", "skin": "mid", "outfit": "suit", "outfitColor": "#46525f", "shirt": "#f2f5f8", "tie": "#7d6a4f", "glasses": true }
+        }
+      ]
+    }
+  ]
+}
