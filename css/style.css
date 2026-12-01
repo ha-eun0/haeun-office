@@ -162,6 +162,22 @@ a { color: inherit; }
 
 .header-right { display: flex; align-items: center; gap: 10px; }
 
+.header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  background: var(--cream-2);
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.header-status .live-dot { width: 6px; height: 6px; animation: none; box-shadow: none; }
+
 .clock {
   display: inline-flex;
   align-items: center;
@@ -338,12 +354,12 @@ a { color: inherit; }
   box-shadow: 0 0 8px rgba(143, 208, 122, 0.8);
 }
 
-.hud-gather {
-  background: rgba(193, 128, 58, 0.92);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff8ea;
+.hud-team {
+  background: rgba(43, 51, 70, 0.9);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #fff5e2;
 }
-.hud-gather.is-done { background: rgba(94, 138, 79, 0.94); }
+.hud-team.is-done { background: rgba(94, 138, 79, 0.94); }
 
 .plaza-hint {
   position: absolute;
@@ -377,10 +393,18 @@ a { color: inherit; }
   padding: 3px 6px;
 }
 
+.hint-short { display: none; }
+
 @media (max-width: 560px) {
-  .plaza-hint { font-size: 10.5px; right: 8px; bottom: 6px; }
+  .plaza-hint { font-size: 10.5px; right: 8px; bottom: 6px; padding: 5px 9px 5px 6px; }
   .plaza-hint .hint-key { display: none; }
+  .hint-long { display: none; }
+  .hint-short { display: inline; }
   .bubble { font-size: 10.5px; padding: 3px 7px 4px; }
+}
+
+@media (max-width: 640px) {
+  .header-status { font-size: 10.5px; padding: 4px 9px 4px 8px; }
 }
 
 /* stats */

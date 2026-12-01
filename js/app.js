@@ -185,18 +185,11 @@
     if (!canvas || state.plaza) return;
 
     state.plaza = new global.VegPlaza(canvas, layer, {
-      onGather: function (info) {
-        showGatherChip('이동 중 0/' + info.total, false);
+      onTeamHello: function (info) {
+        showTeamChip(info.zone.name + ' ' + info.total + '명 인사', false);
       },
-      onArrive: function (info) {
-        if (info.arrived >= info.total) {
-          showGatherChip('집합 완료 ' + info.total + '/' + info.total, true);
-        } else {
-          showGatherChip('이동 중 ' + info.arrived + '/' + info.total, false);
-        }
-      },
-      onReturn: function () {
-        showGatherChip('자리로 복귀 중', true);
+      onTeamReturn: function (info) {
+        showTeamChip(info.zone.name + ' 자리로 복귀', true);
       }
     });
     state.plaza.setMembers(members);
@@ -208,16 +201,16 @@
     }
   }
 
-  function showGatherChip(text, done) {
+  function showTeamChip(text, done) {
     var hint = $('#plazaHint');
     if (hint) hint.classList.add('is-used');
-    var chip = $('#gatherChip');
+    var chip = $('#teamChip');
     if (!chip) return;
     chip.textContent = text;
     chip.hidden = false;
     chip.classList.toggle('is-done', !!done);
     clearTimeout(state.gatherTimer);
-    state.gatherTimer = setTimeout(function () { chip.hidden = true; }, done ? 2600 : 6000);
+    state.gatherTimer = setTimeout(function () { chip.hidden = true; }, done ? 2400 : 4200);
   }
 
   function plazaFromEvent(ev) {
@@ -233,25 +226,14 @@
     };
   }
 
-  function plazaDefaultPoint(plaza) {
-    var mid = plaza.zones.filter(function (z) { return z.id === 'main'; })[0];
-    return {
-      x: plaza.w / 2,
-      y: mid ? mid.y + mid.h * 0.55 : plaza.h * 0.5
-    };
-  }
-
-  function gatherFromEvent(ev) {
+  function handlePlazaClick(ev) {
     var plaza = state.plaza;
     if (!plaza) return;
     var pt = plazaFromEvent(ev);
-    if (!pt) {
-      pt = plazaDefaultPoint(plaza);
-    } else {
-      var hit = plaza.pick(pt.x, pt.y);
-      if (hit.type === 'dept') { openModal(hit.zone.id); return; }
-    }
-    plaza.gatherAt(pt.x, pt.y);
+    if (!pt) return;
+    var hit = plaza.pick(pt.x, pt.y);
+    if (hit.type === 'dept') { openModal(hit.zone.id); return; }
+    if (hit.type === 'room') plaza.helloZone(hit.zone, pt.x);
   }
 
   /* ---------------- modal ---------------- */
@@ -358,7 +340,7 @@
       if (ev.target.closest('a, button, input, select, textarea, summary, .modal-panel')) return;
       if (document.body.classList.contains('modal-open')) return;
       if (global.getSelection && String(global.getSelection()).length > 0) return;
-      gatherFromEvent(ev);
+      handlePlazaClick(ev);
     });
 
     document.addEventListener('keydown', function (ev) {
@@ -368,17 +350,6 @@
         openModal(document.activeElement.dataset.dept);
       }
     });
-
-    var gatherBtn = $('#gatherBtn');
-    if (gatherBtn) {
-      gatherBtn.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        var plaza = state.plaza;
-        if (!plaza) return;
-        var pt = plazaDefaultPoint(plaza);
-        plaza.gatherAt(pt.x, pt.y);
-      });
-    }
 
     var obs = 'IntersectionObserver' in global && new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {

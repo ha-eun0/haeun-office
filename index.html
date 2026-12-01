@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>채소 오피스 · 8개 부서 웹 데모</title>
-<meta name="description" content="8개 부서, 23명의 도트 사원이 부서별 방에서 일하는 AI 비서실 데모. 부서 이름표를 눌러 상세를 보고, 바닥을 눌러 사원들을 모아 보세요.">
+<meta name="description" content="8개 부서, 23명의 도트 사원이 부서별 방에서 일하는 AI 비서실 데모. 부서 이름표를 누르면 상세를, 방 안을 누르면 그 팀이 잠깐 모여 인사합니다.">
 <meta name="theme-color" content="#f7f1e5">
 <meta property="og:title" content="채소 오피스 · 8개 부서">
-<meta property="og:description" content="도트 사원 23명이 일하는 AI 비서실 데모 페이지">
+<meta property="og:description" content="도트 사원 23명이 부서별 방에서 일하는 AI 비서실 데모 페이지">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b3346'/%3E%3Crect x='9' y='11' width='14' height='13' rx='4' fill='%238fbf6b'/%3E%3Crect x='14' y='5' width='4' height='7' fill='%23c88a3d'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -30,9 +30,7 @@
     </a>
     <div class="header-right">
       <span class="clock" aria-label="현재 시각"><i class="live-dot" aria-hidden="true"></i><time id="clock">--:--</time></span>
-      <button class="btn-gather" id="gatherBtn" type="button">
-        <span aria-hidden="true">📣</span> 집합!
-      </button>
+      <span class="header-status"><i class="live-dot" aria-hidden="true"></i><span id="headerStatus">8개 부서 가동 중</span></span>
     </div>
   </div>
 </header>
@@ -48,14 +46,16 @@
 
     <div class="wrap">
       <div class="plaza-wrap reveal" id="plazaWrap">
-        <canvas id="plaza" role="img" aria-label="8개 부서가 각자 방으로 나뉜 채소 오피스 평면도. 부서 이름표를 누르면 상세를, 바닥을 누르면 사원들이 그 자리로 모입니다."></canvas>
+        <canvas id="plaza" role="img" aria-label="8개 부서가 각자 방으로 나뉜 채소 오피스 평면도. 부서 이름표를 누르면 상세를, 방 안을 누르면 그 부서 사원들이 방 안에서만 잠깐 모여 인사합니다."></canvas>
         <div class="bubble-layer" id="bubbleLayer" aria-hidden="true"></div>
         <div class="plaza-hud">
           <span class="hud-chip hud-live"><i class="hud-dot" aria-hidden="true"></i><span id="hudCount">재실 23명</span></span>
-          <span class="hud-chip hud-gather" id="gatherChip" hidden>집합 0/23</span>
+          <span class="hud-chip hud-team" id="teamChip" hidden>팀 인사</span>
         </div>
         <p class="plaza-hint" id="plazaHint" aria-hidden="true">
-          <span class="hint-key">CLICK</span> 부서 이름은 상세 · 바닥은 집합
+          <span class="hint-key">CLICK</span>
+          <span class="hint-long">부서 이름은 상세 · 방을 누르면 팀별 인사</span>
+          <span class="hint-short">부서 이름은 상세 · 방은 팀 인사</span>
         </p>
       </div>
     </div>

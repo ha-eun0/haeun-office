@@ -2,8 +2,9 @@
  * Veggie Office — pixel office floor engine
  * 8 department rooms on one floor plan. Each room is furnished like a real
  * office: window wall, cabinets, plants, a desk row with monitors and chairs,
- * and a rug the staff walk across. Everyone wears a cream name tag and rushes
- * over when someone taps the floor.
+ * and a rug the staff walk across. Everyone stays inside their own room and
+ * keeps a cream name tag right under their feet; tapping a room only gathers
+ * that one team for a short hello.
  */
 (function (global) {
   'use strict';
@@ -11,7 +12,7 @@
   var rand = function (a, b) { return a + Math.random() * (b - a); };
   var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
 
-  var GATHER_LINES = ['집합!', '보고 준비!', '네!', '다 왔습니다', '출동!', '준비 완료'];
+  var HELLO_LINES = ['보고 준비!', '확인 중!', '네!', '다 왔습니다!', '자리 지킴!'];
   var IDLE_LINES = ['확인 중', '작성 중', '정리 중', '한 줄 요약 중', '보고서 정리'];
   var RETURN_LINES = ['복귀!', '자리로 갑니다', '이어서 작업'];
 
@@ -455,13 +456,10 @@
     this.sprites = [];
     this.zones = [];
     this.bubbles = [];
-    this.gathering = false;
-    this.gatherUntil = 0;
-    this.arrived = 0;
+    this.hellos = {};
     this.reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.onGather = opts.onGather || function () {};
-    this.onArrive = opts.onArrive || function () {};
-    this.onReturn = opts.onReturn || function () {};
+    this.onTeamHello = opts.onTeamHello || function () {};
+    this.onTeamReturn = opts.onTeamReturn || function () {};
     this.speedFactor = this.reduced ? 0.45 : 1;
     this.dpr = Math.min(global.devicePixelRatio || 1, 2);
     this.env = document.createElement('canvas');
@@ -496,7 +494,7 @@
       var pt = self.pointFromEvent(ev);
       var hit = self.pick(pt.x, pt.y);
       self.hover = hit;
-      canvas.style.cursor = hit.type === 'dept' ? 'pointer' : 'crosshair';
+      canvas.style.cursor = hit.type === 'floor' ? 'default' : 'pointer';
     });
     canvas.addEventListener('mouseleave', function () {
       self.hover = null;
@@ -642,16 +640,19 @@
       var innerW = zoneW - sidePad * 2;
       var members = self.sprites.filter(function (s) { return s.dept === id; });
       var rowsNeeded = members.length ? self.packRows(members, innerW).length : 1;
-      var personBottom = b.rowTopOff + (rowsNeeded > 1 ? (b.spriteH + b.labelH + 6) * (rowsNeeded - 1) : 0);
-      var needH = Math.round(b.deskBotLocal + personBottom + b.labelH + 8);
-      if (rowsNeeded === 1) needH += b.kitH + 6;
+      var rowStep = b.spriteH + b.labelH + 7;
+      var walkTopLocal = b.headerH + b.wallH + b.spriteH + Math.max(2, Math.round(b.s));
+      var footH = rowsNeeded === 1 ? Math.round(b.s * 18) + 8 : 8;
+      var needH = Math.round(walkTopLocal + (rowsNeeded - 1) * rowStep + b.labelH + 4 + footH);
       rowHeights[row] = Math.max(rowHeights[row] || 0, needH);
       shells.push({ id: id, col: col, row: row, w: zoneW, sidePad: sidePad, n: list.length, list: list });
     });
 
     var y = g.padTop;
     for (var r = 0; r < g.rows; r++) {
-      if (!rowHeights[r]) rowHeights[r] = Math.round(b.deskBotLocal + b.rowTopOff + b.labelH + 8 + b.kitH + 6);
+      if (!rowHeights[r]) {
+        rowHeights[r] = Math.round(b.headerH + b.wallH + b.spriteH + Math.max(2, Math.round(b.s)) + b.labelH + 4 + Math.round(b.s * 18) + 8);
+      }
     }
     g.rowHeights = rowHeights;
     g.totalH = Math.round(g.padTop + g.padBottom + rowHeights.reduce(function (a, v) { return a + v; }, 0) + g.gap * (g.rows - 1));
@@ -678,7 +679,6 @@
     this.zones = zones;
     this.zoneById = {};
     zones.forEach(function (z) { self.zoneById[z.id] = z; });
-    this.aisleTop = zones.length ? zones[0]._m.deskBotY + 2 : g.padTop + 70;
   };
 
   /* every measurement a room needs, in one place */
@@ -704,31 +704,49 @@
       var cx = n === 1 ? z.x + z.w / 2 : innerL + slotW * (i + 0.5);
       desks.push({ cx: cx, x: cx - deskW / 2, w: deskW });
     }
-    var walkBottom = z.y + z.h - b.labelH - Math.max(3, Math.round(s * 1.5));
+    var walkTop = wallBot + b.spriteH + Math.max(2, Math.round(s));
+    var walkBottom = z.y + z.h - b.labelH - Math.max(4, Math.round(s * 1.4));
     return {
       s: s, zy: zy, wallTop: wallTop, wallBot: wallBot, wallH: b.wallH,
       deskTopY: deskTopY, deskBotY: deskBotY, deskH: b.deskH,
       innerL: innerL, innerR: innerR, innerW: innerW, slotW: slotW, deskW: deskW,
-      desks: desks, walkBottom: walkBottom, rowTopOff: b.rowTopOff,
+      desks: desks, walkTop: walkTop, walkBottom: walkBottom, rowTopOff: b.rowTopOff,
       kitH: 0, kitTop: walkBottom
     };
   };
 
-  /* pack members into rows so their name tags never collide */
+  /* name-tag width of one staff member, padding included */
+  function tagWidth(sp) { return (sp.labelW || 30) + 10; }
+
+  /* a row keeps every name tag apart: neighbouring tags still clear each other */
+  function rowFits(row, innerW) {
+    var n = row.length;
+    if (!n) return true;
+    var cellW = innerW / n;
+    for (var i = 1; i < n; i++) {
+      if ((tagWidth(row[i]) + tagWidth(row[i - 1])) / 2 + 4 > cellW) return false;
+    }
+    return true;
+  }
+
+  /* pack members into rows so their name tags never touch */
   Plaza.prototype.packRows = function (list, innerW) {
-    var gap = 8;
-    var rows = [], cur = [], curW = 0;
-    list.forEach(function (sp) {
-      var w = (sp.labelW || 34) + 10;
-      if (cur.length && curW + gap + w > innerW * 1.02) {
+    var pool = list.slice().sort(function (a, b) { return tagWidth(b) - tagWidth(a); });
+    var rows = [], cur = [];
+    pool.forEach(function (sp) {
+      if (cur.length && !rowFits(cur.concat([sp]), innerW)) {
         rows.push(cur);
         cur = [];
-        curW = 0;
       }
-      curW += (cur.length ? gap : 0) + w;
       cur.push(sp);
     });
     if (cur.length) rows.push(cur);
+    /* a lonely tail row is spread back over the row above it */
+    if (rows.length > 1) {
+      var last = rows[rows.length - 1];
+      var prev = rows[rows.length - 2];
+      while (last.length < prev.length - 1) last.unshift(prev.pop());
+    }
     return rows;
   };
 
@@ -736,6 +754,7 @@
   Plaza.prototype.assignSlots = function (place) {
     if (!this.zones || !this.zones.length) return;
     var self = this;
+    this.hellos = {};
     this.zones.forEach(function (z) {
       var m = z._m;
       if (!m) return;
@@ -745,34 +764,38 @@
       /* one row of staff leaves the foot of the room free for a lounge corner */
       m.kitH = rows.length === 1 ? Math.round(m.s * 18) : 0;
       m.kitTop = m.walkBottom - m.kitH;
-      var maxRows = 3;
-      if (rows.length > maxRows) {
-        /* fold the tail into the last allowed row */
-        var tail = rows.splice(maxRows - 1);
-        tail.forEach(function (r) { rows[maxRows - 1] = rows[maxRows - 1].concat(r); });
-      }
+
       var rowY = [];
-      var rowTop = m.deskBotY + Math.round(m.s * 11.3);
       if (rows.length === 1) {
-        rowY.push(rowTop);
+        rowY.push(m.walkTop);
       } else {
-        var bottom = Math.max(rowTop + 8, m.walkBottom);
-        for (var i = 0; i < rows.length; i++) rowY.push(rowTop + (bottom - rowTop) * (i / (rows.length - 1)));
+        for (var i = 0; i < rows.length; i++) {
+          rowY.push(m.walkTop + (m.walkBottom - m.walkTop) * (i / (rows.length - 1)));
+        }
       }
-      var roamBottom = rows.length === 1 && m.kitH ? Math.max(m.deskBotY + 14, m.kitTop - 2) : m.walkBottom;
 
       rows.forEach(function (row, ri) {
         var cellW = m.innerW / row.length;
         row.forEach(function (sp, ci) {
-          var fx = m.innerL + cellW * (ci + 0.5);
-          var fy = clamp(rowY[ri], m.deskBotY + 6, m.walkBottom);
+          var labW = tagWidth(sp);
+          var fy = rowY[ri];
+          /* the room rect is the hard limit: nobody steps over a wall and the tag stays inside it */
+          sp.room = {
+            x0: z.x + labW / 2 + 3,
+            x1: z.x + z.w - labW / 2 - 3,
+            y0: m.walkTop,
+            y1: m.walkBottom
+          };
+          var fx = clamp(m.innerL + cellW * (ci + 0.5), sp.room.x0, sp.room.x1);
+          var swingX = Math.max(0, Math.min(cellW / 2 - labW / 2 - 4, m.s * 2.2));
+          var swingY = Math.min(m.s * 2, 2);
           sp.home = { x: fx, y: fy };
           sp.labelY = fy + 2;
           sp.bounds = {
-            x0: Math.max(m.innerL + 6, fx - cellW * 0.44),
-            x1: Math.min(m.innerR - 6, fx + cellW * 0.44),
-            y0: m.deskBotY + 8,
-            y1: roamBottom
+            x0: clamp(fx - swingX, sp.room.x0, sp.room.x1),
+            x1: clamp(fx + swingX, sp.room.x0, sp.room.x1),
+            y0: Math.max(sp.room.y0, fy - swingY),
+            y1: Math.min(sp.room.y1, fy + swingY)
           };
           sp.zone = z;
           if (place || !sp.tx) {
@@ -1241,76 +1264,63 @@
     return null;
   };
 
-  Plaza.prototype.clampPoint = function (x, y) {
-    return {
-      x: clamp(x, 30, this.w - 30),
-      y: clamp(y, this.aisleTop || 70, this.h - 24)
-    };
-  };
-
-  Plaza.prototype.gatherAt = function (x, y) {
-    if (!this.sprites.length) return;
-    var p = this.clampPoint(x, y);
+  /* one room's team says hello inside its own four walls, then goes back */
+  Plaza.prototype.helloZone = function (z, x) {
+    if (!z || !z.sprites || !z.sprites.length) return false;
+    var m = z._m;
+    if (!m) return false;
     var now = performance.now();
-    var sp = this.sprites;
-    var s = this.scale;
-    this.gathering = true;
-    this.gatherPoint = p;
-    this.arrived = 0;
-    this.gatherUntil = now + 4400;
-    this.onGather({ total: sp.length });
-    this.onArrive({ arrived: 0, total: sp.length });
-
-    /* formation wide enough that the name tags still do not stack */
-    var maxLabel = 40;
-    for (var mi = 0; mi < sp.length; mi++) maxLabel = Math.max(maxLabel, (sp[mi].labelW || 30) + 10);
-    var colW = maxLabel + 12;
-    var perRow = clamp(Math.floor((this.w - 70) / colW), 3, 10);
-    var rows = Math.ceil(sp.length / perRow);
-    var gapX = Math.min(colW, (this.w - 80) / Math.max(1, perRow - 1));
-    var gapY = Math.max(this.labelH + 8, 18 * s * 0.78);
-
-    /* keep the whole crowd (heads and name tags) inside the floor */
-    var band = this.layout || { padTop: 40, padBottom: 36 };
-    var span = (rows - 1) * gapY;
-    var topLimit = this.aisleTop || band.padTop + 70;
-    for (var guard = 0; guard < 60 && p.y - span / 2 < topLimit; guard++) p.y += 4;
-    for (var guard2 = 0; guard2 < 60 && p.y + span / 2 + this.labelH + 6 > this.h - band.padBottom; guard2++) p.y -= 4;
-
-    for (var i = 0; i < sp.length; i++) {
-      var sprite = sp[i];
-      var row = Math.floor(i / perRow);
-      var col = i % perRow;
-      var inRow = Math.min(perRow, sp.length - row * perRow);
-      var target = this.clampPoint(
-        p.x + (col - (inRow - 1) / 2) * gapX,
-        p.y + (row - (rows - 1) / 2) * gapY
-      );
-      sprite.tx = target.x;
-      sprite.ty = target.y;
-      sprite.focus = p;
-      sprite.mode = 'gather';
-      sprite.pauseUntil = 0;
-      sprite.arrived = false;
-      var dist = Math.hypot(sprite.tx - sprite.x, sprite.ty - sprite.y);
-      sprite.speed = clamp(dist / 1.35, 60, 520) * (this.reduced ? 0.6 : 1);
-      sprite.dir = target.x >= sprite.x ? 1 : -1;
+    var rows = this.packRows(z.sprites, m.innerW);
+    var rowCount = rows.length;
+    var top = m.walkTop, bottom = m.walkBottom;
+    var rowY = [];
+    var i;
+    if (rowCount === 1) {
+      rowY.push(top);
+    } else {
+      for (i = 0; i < rowCount; i++) rowY.push(top + (bottom - top) * (i / (rowCount - 1)));
     }
-
+    /* the formation slides toward the tapped spot but never past a wall */
+    var anchor = clamp(typeof x === 'number' ? x : z.x + z.w / 2, m.innerL + 4, m.innerR - 4);
+    var focusY = rowY[Math.floor((rowY.length - 1) / 2)];
     var self = this;
-    this.timers.push(setTimeout(function () {
-      if (!self.gathering) return;
-      var picks = [2, 8, 13, 19, 5, 16];
-      picks.forEach(function (idx, n) {
-        var sprite = sp[idx % sp.length];
-        setTimeout(function () {
-          if (!self.gathering) return;
-          sprite.frame = 'wave';
-          self.say(sprite, GATHER_LINES[Math.floor(Math.random() * GATHER_LINES.length)], 1900);
-          setTimeout(function () { sprite.frame = null; }, 1400);
-        }, n * 420);
+    var total = 0;
+    var gapX = 9;
+
+    rows.forEach(function (row, ri) {
+      /* keep each member on their own side of the room so paths never cross */
+      var ordered = row.slice().sort(function (a, b) { return a.home.x - b.home.x; });
+      var widths = ordered.map(tagWidth);
+      var span = widths.reduce(function (a, v) { return a + v; }, 0) + gapX * (ordered.length - 1);
+      var fit = span <= m.innerW;
+      var start = fit ? clamp(anchor - span / 2, m.innerL, m.innerR - span) : m.innerL;
+      var cursor = start;
+
+      ordered.forEach(function (sp, ci) {
+        var tx = fit ? cursor + widths[ci] / 2 : sp.home.x;
+        cursor += widths[ci] + gapX;
+        tx = clamp(tx, sp.room.x0, sp.room.x1);
+        sp.tx = tx;
+        sp.ty = rowY[ri];
+        sp.focus = { x: anchor, y: focusY };
+        sp.mode = 'hello';
+        sp.pauseUntil = 0;
+        sp.arrived = false;
+        sp.frame = null;
+        sp.dir = tx >= sp.x ? 1 : -1;
+        var dist = Math.hypot(tx - sp.x, rowY[ri] - sp.y);
+        sp.speed = clamp(dist / 0.7, 80, 340) * (self.reduced ? 0.55 : 1);
+        total++;
       });
-    }, 1000));
+    });
+
+    this.hellos[z.id] = {
+      zone: z, total: total, arrived: 0,
+      point: { x: anchor, y: focusY },
+      until: now + 4200
+    };
+    this.onTeamHello({ zone: z, total: total });
+    return true;
   };
 
   Plaza.prototype.say = function (s, text, ms) {
@@ -1339,10 +1349,8 @@
   Plaza.prototype.roam = function (s) {
     var b = s.bounds;
     if (!b) return;
-    var nx = clamp(s.home.x + rand(-1, 1) * Math.max(3, (b.x1 - b.x0) / 2), b.x0, b.x1);
-    var ny = b.y1 > b.y0 + 2 ? rand(b.y0, b.y1) : b.y0;
-    s.tx = nx;
-    s.ty = ny;
+    s.tx = rand(b.x0, b.x1);
+    s.ty = b.y1 > b.y0 ? rand(b.y0, b.y1) : b.y0;
     s.mode = 'roam';
     s.speed = rand(11, 22) * this.speedFactor;
     s.dir = s.tx >= s.x ? 1 : -1;
@@ -1360,32 +1368,32 @@
 
   Plaza.prototype.update = function (now, dt) {
     var sp = this.sprites;
+    var self = this;
     var i, s;
 
-    if (this.gathering && now > this.gatherUntil) {
-      this.gathering = false;
-      this.onReturn({ total: sp.length });
-      for (i = 0; i < sp.length; i++) {
-        s = sp[i];
-        s.frame = null;
-        s.focus = null;
-        if (this.reduced) {
-          s.x = s.tx = s.home.x;
-          s.y = s.ty = s.home.y;
-          s.mode = 'pause';
-          s.pauseUntil = now + rand(3000, 7000);
+    /* a team hello starts and ends inside its own room */
+    Object.keys(this.hellos).forEach(function (id) {
+      var h = self.hellos[id];
+      if (!h) return;
+      if (now <= h.until) return;
+      delete self.hellos[id];
+      h.zone.sprites.forEach(function (p) {
+        p.frame = null;
+        p.focus = null;
+        if (self.reduced) {
+          p.x = p.tx = p.home.x;
+          p.y = p.ty = p.home.y;
+          p.mode = 'pause';
+          p.pauseUntil = now + rand(2600, 6200);
         } else {
-          this.goHome(s);
+          self.goHome(p);
         }
+      });
+      if (h.zone.sprites.length) {
+        self.say(h.zone.sprites[0], RETURN_LINES[Math.floor(Math.random() * RETURN_LINES.length)], 1400);
       }
-      var self = this;
-      this.timers.push(setTimeout(function () {
-        for (var k = 0; k < 3; k++) {
-          var pick = sp[Math.floor(Math.random() * sp.length)];
-          if (pick) self.say(pick, RETURN_LINES[Math.floor(Math.random() * RETURN_LINES.length)], 1500);
-        }
-      }, 2600));
-    }
+      self.onTeamReturn({ zone: h.zone, total: h.total });
+    });
 
     for (i = 0; i < sp.length; i++) {
       s = sp[i];
@@ -1393,27 +1401,28 @@
       var dy = s.ty - s.y;
       var dist = Math.hypot(dx, dy);
 
-      if (s.mode === 'gather' || s.mode === 'roam' || s.mode === 'return') {
-        if (dist > 3) {
+      if (s.mode === 'hello' || s.mode === 'roam' || s.mode === 'return') {
+        if (dist > 1.5) {
           var step = Math.min(dist, s.speed * dt);
           s.x += (dx / dist) * step;
           s.y += (dy / dist) * step;
           s.dir = dx >= 0 ? 1 : -1;
-          s.animTime += dt * (s.mode === 'return' ? 1.6 : (s.mode === 'gather' ? 2.4 : 1));
+          s.animTime += dt * (s.mode === 'return' ? 1.7 : (s.mode === 'hello' ? 2.6 : 1));
           s.moving = true;
         } else {
           s.moving = false;
-          if (s.mode === 'gather') {
-            if (!s.arrived) {
-              s.arrived = true;
-              this.arrived++;
-              this.onArrive({ arrived: this.arrived, total: sp.length });
-              if (Math.random() < 0.45) s.hop = 1;
-            }
-            s.mode = 'gathered';
-            if (s.focus) s.dir = s.focus.x >= s.x ? 1 : -1;
+          if (s.mode === 'hello') {
+            s.mode = 'helloTalk';
             s.animTime = 0;
-            if (Math.random() < 0.35) s.frame = 'wave';
+            s.frame = 'wave';
+            if (s.focus) s.dir = s.focus.x >= s.x ? 1 : -1;
+            if (Math.random() < 0.4) s.hop = 1;
+            var hh = this.hellos[s.zone.id];
+            if (hh) {
+              hh.arrived++;
+              if (hh.arrived >= hh.total) hh.until = Math.min(hh.until, now + 3000);
+              this.say(s, HELLO_LINES[Math.floor(Math.random() * HELLO_LINES.length)], 1600);
+            }
           } else if (s.mode === 'return') {
             s.mode = 'pause';
             s.pauseUntil = now + rand(1800, 4600);
@@ -1421,11 +1430,16 @@
           } else {
             s.mode = 'pause';
             s.pauseUntil = now + rand(1400, 4400);
-            if (Math.random() < 0.26) {
+            if (Math.random() < 0.24) {
               s.frame = 'wave';
               this.say(s, IDLE_LINES[Math.floor(Math.random() * IDLE_LINES.length)], 1500);
             }
           }
+        }
+        /* the room is the hard limit: nobody steps over a wall */
+        if (s.room) {
+          s.x = clamp(s.x, s.room.x0, s.room.x1);
+          s.y = clamp(s.y, s.room.y0, s.room.y1);
         }
       } else if (s.mode === 'pause') {
         if (now > s.pauseUntil) {
@@ -1440,6 +1454,10 @@
             this.roam(s);
           }
         }
+      } else if (s.mode === 'helloTalk') {
+        s.moving = false;
+        if (s.focus) s.dir = s.focus.x >= s.x ? 1 : -1;
+        s.frame = 'wave';
       }
       if (s.hop > 0) s.hop = Math.max(0, s.hop - dt * 2.4);
     }
@@ -1470,7 +1488,7 @@
       var zs = this.zoneAt(b.s.x, b.s.y);
       if (zs) {
         var zTop = zs.y + zs.headerH + b.h + 2;
-        if (by < zTop) by = zTop;
+        if (by < zTop) by = Math.min(zTop, b.s.y - 4);
       }
       b.el.style.transform = 'translate(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px) translate(-50%,-100%)';
     }
@@ -1478,27 +1496,13 @@
 
   /* -------------------------------------------------------------------- draw */
 
+  /* the name tag is pinned right under the feet, always */
   Plaza.prototype.placeLabels = function (list) {
-    var placed = [];
     var h = this.labelH;
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
-      var w = s.labelW + 10;
-      var cx = clamp(s.x, w / 2 + 3, this.w - w / 2 - 3);
-      var cy = (s.labelY != null ? s.labelY : s.y + 2);
-      var tries = 0;
-      var hit = true;
-      while (hit && tries < 3) {
-        hit = false;
-        for (var k = 0; k < placed.length; k++) {
-          var p = placed[k];
-          if (cx - w / 2 < p.x + p.w && cx + w / 2 > p.x && cy < p.y + p.h && cy + h > p.y) { hit = true; break; }
-        }
-        if (hit) { cy += h + 1; tries++; }
-      }
-      var box = { x: cx - w / 2, y: cy, w: w, h: h };
-      s._label = box;
-      placed.push(box);
+      var w = (s.labelW || 30) + 10;
+      s._label = { x: s.x - w / 2, y: s.y + 2, w: w, h: h };
     }
   };
 
@@ -1534,7 +1538,7 @@
     ctx.fillRect(Math.round(s.x - spriteW * 0.26), Math.round(s.y - 2), Math.round(spriteW * 0.52), Math.max(3, Math.round(sc / 2)));
 
     var frame = 'idle';
-    if (s.mode === 'gather' && s.moving) frame = (Math.floor(s.animTime * 6) % 2) ? 'walk2' : 'walk';
+    if (s.mode === 'hello' && s.moving) frame = (Math.floor(s.animTime * 6) % 2) ? 'walk2' : 'walk';
     else if ((s.mode === 'roam' || s.mode === 'return') && s.moving) frame = (Math.floor(s.animTime * 4) % 2) ? 'walk2' : 'idle';
     if (s.frame) frame = s.frame;
 
@@ -1580,16 +1584,19 @@
     var sp = this.sprites.slice().sort(function (a, b) { return a.y - b.y; });
     var sc = this.scale || 3;
 
-    if (this.gathering && this.gatherPoint) {
-      var pulse = (Math.sin(now / 260) + 1) / 2;
+    var self = this;
+    Object.keys(this.hellos).forEach(function (id) {
+      var h = self.hellos[id];
+      if (!h) return;
+      var pulse = (Math.sin(now / 240) + 1) / 2;
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 226, 170,' + (0.45 + pulse * 0.35) + ')';
+      ctx.strokeStyle = 'rgba(255, 226, 170,' + (0.32 + pulse * 0.28) + ')';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(this.gatherPoint.x, this.gatherPoint.y + 3, 22 + pulse * 8, 10 + pulse * 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(h.point.x, h.point.y + 3, 18 + pulse * 7, 8 + pulse * 3, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-    }
+    });
 
     /* staff standing at their desk go behind the desk row, the rest in front */
     var behind = [], front = [];
