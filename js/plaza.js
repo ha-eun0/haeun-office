@@ -1324,20 +1324,26 @@
   };
 
   Plaza.prototype.say = function (s, text, ms) {
-    var maxBubbles = this.w < 620 ? 3 : 5;
+    var maxBubbles = this.w < 620 ? 2 : 4;
     if (!s || this.bubbles.length >= maxBubbles) return;
-    var minGap = Math.max(18, 12 * (this.scale || 3) * 1.05);
-    for (var i = 0; i < this.bubbles.length; i++) {
-      var b = this.bubbles[i];
-      if (b.s && Math.abs(b.s.x - s.x) < minGap && Math.abs(b.s.y - s.y) < 30) return;
-    }
     var el = document.createElement('div');
     el.className = 'bubble';
     el.textContent = text;
     this.layer.appendChild(el);
+    var bw = el.offsetWidth || 60;
+    var bh = el.offsetHeight || 22;
+    /* keep speech bubbles from covering each other's speaker */
+    for (var i = 0; i < this.bubbles.length; i++) {
+      var b = this.bubbles[i];
+      if (!b.s) continue;
+      if (Math.abs(b.s.x - s.x) < (bw + b.w) / 2 + 8 && Math.abs(b.s.y - s.y) < 34) {
+        el.remove();
+        return;
+      }
+    }
     this.bubbles.push({
       el: el, s: s, until: performance.now() + (ms || 1700),
-      w: el.offsetWidth || 60, h: el.offsetHeight || 22
+      w: bw, h: bh
     });
   };
 
@@ -1489,6 +1495,9 @@
       if (zs) {
         var zTop = zs.y + zs.headerH + b.h + 2;
         if (by < zTop) by = Math.min(zTop, b.s.y - 4);
+        /* a bubble never leaves its own room */
+        if (b.w + 8 > zs.w) bx = zs.x + zs.w / 2;
+        else bx = clamp(bx, zs.x + b.w / 2 + 3, zs.x + zs.w - b.w / 2 - 3);
       }
       b.el.style.transform = 'translate(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px) translate(-50%,-100%)';
     }
