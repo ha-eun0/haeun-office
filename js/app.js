@@ -1,13 +1,13 @@
 /*!
  * Veggie Office — page logic
- * Loads data/daily-office.json (sample data only) and drives the four views:
- * 홈(3D office) · 브리핑 · 부서 · 한눈에, plus the department modal.
+ * Loads data/daily-office.json (sample data only) and drives the three views:
+ * 홈(3D office) · 브리핑 · 부서, plus the department modal.
  */
 (function (global) {
   'use strict';
 
   var DATA_URL = 'data/daily-office.json';
-  var TABS = ['home', 'brief', 'teams', 'look'];
+  var TABS = ['home', 'brief', 'teams'];
   var state = { data: null, office: null, lastFocus: null };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -67,8 +67,6 @@
     renderStats(data, members);
     renderBriefing(data);
     renderTeams(data);
-    renderSummary(data);
-    renderPins(data);
     stamp(data);
 
     state.office = global.VegOffice.mount($('#office'), {
@@ -177,38 +175,6 @@
     });
   }
 
-  function renderPins(data) {
-    var layer = $('#posterPins');
-    if (!layer) return;
-    layer.textContent = '';
-    data.departments.forEach(function (d) {
-      var n = (parseInt(d.no, 10) || 1) - 1;
-      var col = n % 4, row = Math.floor(n / 4);
-      var pin = el('span', 'poster-pin');
-      pin.innerHTML = '<b>' + esc(d.no) + '</b><i>' + esc(d.name) + '</i>';
-      pin.style.left = (col * 25 + 1.6) + '%';
-      pin.style.top = (row * 50 + 2.4) + '%';
-      layer.appendChild(pin);
-    });
-  }
-
-  function renderSummary(data) {
-    var list = $('#summaryList');
-    list.textContent = '';
-    data.departments.forEach(function (d) {
-      var li = el('li', 'summary-item');
-      li.innerHTML =
-        '<span class="sum-no">' + esc(d.no) + '</span>' +
-        '<div class="sum-main">' +
-          '<div class="sum-top"><strong>' + esc(d.name) + '</strong>' +
-          '<span class="sum-lead">부서장 ' + esc(d.lead) + ' · ' + d.members.length + '명</span></div>' +
-          '<p class="sum-tag">' + esc(d.tagline) + '</p>' +
-        '</div>' +
-        '<span class="sum-progress">' + d.progress + '%</span>';
-      list.appendChild(li);
-    });
-  }
-
   /* ---------------- modal ---------------- */
   function openModal(deptId) {
     var data = state.data;
@@ -300,8 +266,9 @@
   }
 
   /* ---------------- router ---------------- */
+  /* unknown or retired hashes (#look, #/one-look, …) fall back to the home tab */
   function currentTab() {
-    var h = (location.hash || '').replace('#', '');
+    var h = (location.hash || '').replace('#', '').replace(/^\//, '');
     return TABS.indexOf(h) >= 0 ? h : 'home';
   }
 

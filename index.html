@@ -76,28 +76,6 @@
     </div>
   </section>
 
-  <!-- ── 한눈에 ─────────────────────────────────────────────── -->
-  <section class="view view-page" id="view-look" aria-label="한눈에" hidden>
-    <div class="page-inner">
-      <div class="page-head">
-        <p class="eyebrow">ONE LOOK</p>
-        <h1>8개 부서 한눈에</h1>
-        <p class="page-sub">부서마다 다른 책상과 소품 — 한 장에 담았습니다.</p>
-      </div>
-      <figure class="poster">
-        <div class="poster-frame">
-          <picture>
-            <source srcset="assets/dept-sheet.webp" type="image/webp">
-            <img src="assets/dept-sheet.jpg" alt="8개 부서 오피스를 8칸으로 나눠 담은 3D 아이소메트릭 일러스트" width="1448" height="1086" loading="lazy" decoding="async">
-          </picture>
-          <div class="poster-pins" id="posterPins"></div>
-        </div>
-        <figcaption>01 메인비서실부터 08 관계부까지 — 부서마다 다른 책상과 소품</figcaption>
-      </figure>
-      <ul class="summary-list" id="summaryList"></ul>
-    </div>
-  </section>
-
   <section class="error-box" id="errorBox" hidden>
     <p><strong>데이터를 불러오지 못했습니다.</strong></p>
     <p id="errorMsg">data/daily-office.json 을 읽지 못했습니다. 간단한 웹 서버로 열어 주세요.</p>
@@ -110,7 +88,6 @@
   <a class="tab is-active" href="#home" data-tab="home"><span class="tab-ico" aria-hidden="true">🏢</span><span class="tab-label">홈</span></a>
   <a class="tab" href="#brief" data-tab="brief"><span class="tab-ico" aria-hidden="true">📋</span><span class="tab-label">브리핑</span></a>
   <a class="tab" href="#teams" data-tab="teams"><span class="tab-ico" aria-hidden="true">🗂️</span><span class="tab-label">부서</span></a>
-  <a class="tab" href="#look" data-tab="look"><span class="tab-ico" aria-hidden="true">🖼️</span><span class="tab-label">한눈에</span></a>
 </nav>
 
 <div class="modal" id="modal" hidden>

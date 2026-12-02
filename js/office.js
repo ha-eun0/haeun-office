@@ -234,8 +234,10 @@
        drop the per-person tags and let a tap open the details instead */
     var tiny = H < 340;
     this.root.classList.toggle('office--tiny', tiny);
-    var sh = tiny ? clamp(k * 70, 16, 30) : clamp(k * 62, 28, 50);
-    var sw = sh * 0.7;
+    /* dot sprites: 16 × 24 grid, kept small so every room keeps its people
+       and tags inside the partition */
+    var sh = tiny ? clamp(k * 42, 14, 22) : clamp(k * 46, 22, 32);
+    var sw = sh * (16 / 24);
     var fs = clamp(sh * 0.21, 8, 10);            /* tag font size */
     var tagH = Math.round(fs * 1.6);
     this.spriteH = sh; this.tagH = tagH; this.fs = fs;
